@@ -27,7 +27,10 @@ afterEach(async () => {
 
 describe("API hardening", () => {
   it("never echoes internal error detail on a 5xx", async () => {
-    const res = await app.inject({ method: "POST", url: "/v1/orgs", headers: { "content-type": "application/json" }, payload: "{not valid json" });
+    app.get("/boom", async () => {
+      throw new Error("Unexpected token at position 3");
+    });
+    const res = await app.inject({ method: "GET", url: "/boom" });
     expect(res.statusCode).toBe(500);
     const body = res.json();
     expect(body).toMatchObject({ error: "internal_error", message: "Something went wrong. Please try again." });

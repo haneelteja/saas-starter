@@ -46,7 +46,7 @@ Create `apps/web/src/app/(dashboard)/tasks/page.tsx` and add it to `NAV_GROUPS` 
 - `apiFetch("/v1/...")` for calls: it adds the token, a 60-second timeout, logs failures with their request id, and toasts failed changes in plain words. Pass `notify: "Saved"` (or `false`) to control the success message.
 - The components in `components/ui` (see `/design` for all of them), `TablePagination` for long lists, `ErrorBoundary` around anything that might crash on bad data, and `UnsavedBar` for forms.
 
-To keep per-project data in the shared state (and refresh it from realtime events), extend `components/WorkspaceProvider.tsx`.
+To keep per-project data in the shared state, load it in `refreshProjectData` in `components/WorkspaceProvider.tsx` (it also moves `dataVersion`, which pages can watch). To refresh on changes made elsewhere, subscribe to your table with Supabase realtime there (`supabase.channel(...).on("postgres_changes", ...)`); the starter ships no subscription.
 
 ## Call an LLM
 

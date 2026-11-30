@@ -71,7 +71,7 @@ create table invites (
   org_id uuid not null references organizations(id) on delete cascade,
   email text not null,
   role membership_role not null,
-  invited_by uuid not null references auth.users(id),
+  invited_by uuid references auth.users(id) on delete set null,
   -- Only a hash of the invite token is stored, never the token itself.
   token_hash text not null unique,
   status invite_status not null default 'pending',
@@ -198,7 +198,8 @@ create policy memberships_delete on memberships for delete
 
 create policy projects_select on projects for select using (can_read_project(id));
 create policy projects_write on projects for insert with check (can_admin_org(org_id));
-create policy projects_update on projects for update using (can_write_project(id)) with check (can_write_project(id));
+-- The new row must still belong to an organization the person administers, so a project cannot be moved elsewhere.
+create policy projects_update on projects for update using (can_write_project(id)) with check (can_write_project(id) and can_admin_org(org_id));
 create policy projects_delete on projects for delete using (can_admin_org(org_id));
 
 create policy pca_select on project_client_access for select

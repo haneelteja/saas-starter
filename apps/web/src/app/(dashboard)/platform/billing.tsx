@@ -88,7 +88,7 @@ export function PlansCard({ plans, onSaved }: { plans: PlanRow[]; onSaved: Saved
           </TableBody>
         </Table>
       </div>
-      <p className="hint mt-2 text-xs">The Trial is free and every new organization starts on it. Organizations that existed before plans were introduced were given a 30-day Trial.</p>
+      <p className="hint mt-2 text-xs">The Trial is free and every new organization starts on it. A new organization starts on the Trial plan automatically.</p>
       <NewPlan onSaved={onSaved} />
     </section>
   );

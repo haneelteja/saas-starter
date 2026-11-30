@@ -61,7 +61,7 @@ export const safeFirstName = (s: string) => s.replace(/[^a-zA-Z0-9&'\-._ ()/,@]/
 
 /** A fresh, hard-to-guess transaction id of the shape Easebuzz accepts. */
 export function newTxnId(uuid: string): string {
-  return `ech${uuid.replace(/-/g, "")}`;
+  return `tx${uuid.replace(/-/g, "")}`;
 }
 
 export class EasebuzzError extends Error {}

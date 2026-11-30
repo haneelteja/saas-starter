@@ -32,9 +32,10 @@ const CATALOG_CACHE_TTL_SECONDS = 600;
  * Postgres query — caching is purely additive, never a new failure mode.
  */
 async function getModelCatalog(supabase: any): Promise<any[]> {
-  const cached = await getRedisConnection()
-    .get(CATALOG_CACHE_KEY)
-    .catch(() => null);
+  // The cache is optional: no Redis, or one that does not answer within a second, just means asking the database.
+  const cached = process.env.REDIS_URL
+    ? await Promise.race([getRedisConnection().get(CATALOG_CACHE_KEY).catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1000))])
+    : null;
   // A parse failure must fall through to the live query, not throw — same
   // reasoning as apps/worker/src/imapPoll.ts's identical cache reader.
   if (cached) {

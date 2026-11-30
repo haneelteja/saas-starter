@@ -16,7 +16,8 @@ export interface InviteRow {
   org_id: string;
   email: string;
   role: MembershipRole;
-  invited_by: string;
+  invited_by: string | null;
+  project_ids: string[] | null;
   token_hash: string;
   status: InviteStatus;
   expires_at: string;

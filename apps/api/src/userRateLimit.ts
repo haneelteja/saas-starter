@@ -15,10 +15,13 @@ const memory = new Map<string, { count: number; resetAt: number }>();
 async function hit(key: string, windowSeconds: number): Promise<number> {
   if (process.env.REDIS_URL) {
     try {
+      // One atomic step (the count and its expiry together), and never longer than a second: a Redis outage lets the
+      // request through instead of hanging it.
       const redis = getRedis();
-      const count = await redis.incr(key);
-      if (count === 1) await redis.expire(key, windowSeconds);
-      return count;
+      const run = redis.multi().incr(key).expire(key, windowSeconds, "NX").exec();
+      const res = await Promise.race([run, new Promise<null>((resolve) => setTimeout(() => resolve(null), 1000))]);
+      const count = Number(res?.[0]?.[1]);
+      return Number.isFinite(count) ? count : 0;
     } catch {
       return 0;
     }

@@ -20,7 +20,7 @@ A starting point for a multi-tenant web product. The parts every one of them nee
 **Under the hood**
 - Next.js 14 (web), Fastify (API), a BullMQ worker, Supabase (Postgres, Auth, row-level security), Redis.
 - One error format from the API, structured logs, error boundaries, request timeouts; compressed responses; rate limits; security headers.
-- 280+ unit tests, strict TypeScript, unused-code checks.
+- 350+ unit tests, strict TypeScript, unused-code checks.
 
 ## What is left for you
 

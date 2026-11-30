@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   user: null as unknown as SupabaseMock,
   project: { id: "p1", org_id: "o1" } as Record<string, unknown> | null,
   quota: "ok" as string,
+  canWrite: true,
   connections: [] as unknown[],
   answer: "42" as string | Error,
 }));
@@ -36,6 +37,7 @@ beforeEach(async () => {
   resetActorLimitsForTests();
   h.project = { id: P, org_id: "o1" };
   h.quota = "ok";
+  h.canWrite = true;
   h.connections = [{ provider: "anthropic", credentials: { apiKey: "k" } }];
   h.answer = "42";
   h.admin = createSupabaseMock({
@@ -43,7 +45,7 @@ beforeEach(async () => {
     rpc: (name) => (name === "reserve_message_quota" ? { data: h.quota } : undefined),
     query: (op: QueryOp) => (op.table === "usage_counters" ? { data: [] } : undefined),
   });
-  h.user = createSupabaseMock({ query: (op: QueryOp) => (op.table === "projects" ? { data: h.project } : undefined) });
+  h.user = createSupabaseMock({ rpc: (name) => (name === "can_write_project" ? { data: h.canWrite } : undefined), query: (op: QueryOp) => (op.table === "projects" ? { data: h.project } : undefined) });
   app = await buildApp();
 });
 afterEach(async () => {
@@ -97,6 +99,12 @@ describe("the example feature: ask the AI", () => {
     expect(JSON.stringify(res.json())).not.toContain("sk-secret");
     expect(rpcs("refund_message_quota")).toHaveLength(1);
     expect(rpcs("increment_usage_counter")).toHaveLength(0);
+  });
+
+  it("lets a viewer read the project but not spend its credits", async () => {
+    h.canWrite = false;
+    expect((await ask()).statusCode).toBe(403);
+    expect(rpcs("reserve_message_quota")).toHaveLength(0);
   });
 
   it("needs a prompt", async () => {

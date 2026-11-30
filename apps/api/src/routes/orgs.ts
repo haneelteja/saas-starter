@@ -28,6 +28,11 @@ export const orgRoutes: FastifyPluginAsync = async (app) => {
     // account can mint them.
     if (!(await enforceActorLimits(req, reply, [{ action: "create_org", actor: `user:${req.userId}`, max: 5, windowSeconds: 3600 }]))) return reply;
     const db = createAdminClient();
+    // Every new organization starts a free trial, so one account may only own a few (MAX_ORGS_PER_USER, default 3).
+    const maxOrgs = Number(process.env.MAX_ORGS_PER_USER) > 0 ? Number(process.env.MAX_ORGS_PER_USER) : 3;
+    const { count: owned, error: countErr } = await db.from("memberships").select("id", { count: "exact", head: true }).eq("user_id", req.userId).eq("role", "owner");
+    if (countErr) return sendDbError(reply, countErr);
+    if ((owned ?? 0) >= maxOrgs) return reply.code(403).send({ error: "org_limit", message: `You already own ${maxOrgs} organizations. Ask support if you need more.` });
     const { data: org, error } = await db.from("organizations").insert({ name: body.name }).select().single();
     if (error) return sendDbError(reply, error);
     const { error: memErr } = await db.from("memberships").insert({ org_id: (org as any).id, user_id: req.userId, role: "owner" });

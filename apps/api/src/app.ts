@@ -123,18 +123,17 @@ export async function buildApp(): Promise<FastifyInstance> {
   // which needs to see the plain text body first.
   await app.register(compress, { threshold: 1024, encodings: ["br", "gzip"] });
 
-  // Provider webhook signatures (Resend/SendGrid/Meta) are computed over the
-  // exact raw request bytes — Fastify's default JSON parser doesn't retain
-  // those, so this override stashes them on req.rawBody before parsing. Also
-  // adds application/x-www-form-urlencoded support (Twilio's webhook format),
-  // which nothing else in this app previously needed.
+  // Keeps the raw request body on req.rawBody (needed to verify signed callbacks) and accepts form-encoded bodies
+  // (the payment gateway's callback format).
   app.addContentTypeParser("application/json", { parseAs: "string" }, (req, body, done) => {
     (req as unknown as { rawBody: string }).rawBody = body as string;
     if (!body) return done(null, {});
     try {
       done(null, JSON.parse(body as string));
     } catch (err) {
-      done(err as Error, undefined);
+      const bad = err as Error & { statusCode?: number };
+      bad.statusCode = 400;
+      done(bad, undefined);
     }
   });
   app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string" }, (req, body, done) => {

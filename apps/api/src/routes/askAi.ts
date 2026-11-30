@@ -5,6 +5,7 @@ import { createAdminClient, holdOrgSends, refundMessageQuota, reserveMessageQuot
 import { getAiCompleter } from "@app/providers";
 import { estimateTokens, getAiConnections, selectProviderAndModel } from "../aiRouter.js";
 import { checkAiUsageLimit, recordAiUsage } from "../aiUsage.js";
+import { requireProjectWrite } from "../authz.js";
 import { sendDbError } from "../errors.js";
 import { enforceActorLimits } from "../userRateLimit.js";
 
@@ -13,7 +14,7 @@ const input = z.object({ prompt: z.string().trim().min(1).max(4000) });
 /**
  * A complete, small example of a feature built on the starter. Copy this file as the pattern for your own:
  *
- *  1. Who may do it: the project is read as the signed-in person (row-level security), so someone without access gets a 404.
+ *  1. Who may do it: the project is read as the signed-in person (row-level security), so someone without access gets a 404; spending credits also needs write access (an owner or admin).
  *  2. How often: a per-person rate limit.
  *  3. Credits: one unit is taken from the organization's plan BEFORE the work, atomically and once (the message id makes
  *     a retry safe). If the plan is used up or has ended, usage is put on hold, which also raises the "needs attention"
@@ -31,6 +32,8 @@ export const askAiRoutes: FastifyPluginAsync = async (app) => {
     if (!project) return reply.code(404).send({ error: "not_found" });
     const orgId = (project as { org_id: string }).org_id;
 
+    // Spending the organization's credits is a change, not a read: owners and admins only (viewers can read, not spend).
+    if (!(await requireProjectWrite(req, reply, id))) return reply;
     if (!(await enforceActorLimits(req, reply, [{ action: "ask_ai", actor: `user:${req.userId}`, max: 20, windowSeconds: 60 }]))) return reply;
 
     const admin = createAdminClient();

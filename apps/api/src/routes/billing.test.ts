@@ -184,7 +184,7 @@ describe("resuming sending", () => {
 describe("the payment result from Easebuzz", () => {
   const sha = (s: string) => createHash("sha512").update(s).digest("hex");
   const signed = (over: Record<string, string> = {}) => {
-    const b: Record<string, string> = { status: "success", txnid: "ech1", amount: "2500.0", productinfo: "Acme Basic plan", firstname: "owner", email: "owner@acme.example", key: KEY, easepayid: "E9", ...over };
+    const b: Record<string, string> = { status: "success", txnid: "tx1", amount: "2500.0", productinfo: "Acme Basic plan", firstname: "owner", email: "owner@acme.example", key: KEY, easepayid: "E9", ...over };
     return { ...b, hash: sha(`${SALT}|${b.status}${"|".repeat(11)}${b.email}|${b.firstname}|${b.productinfo}|${b.amount}|${b.txnid}|${b.key}`) };
   };
   const send = (url: string, body: Record<string, string>) =>
@@ -195,7 +195,7 @@ describe("the payment result from Easebuzz", () => {
     const res = await send("/billing/easebuzz/return", signed());
     expect(res.statusCode).toBe(303);
     expect(res.headers.location).toBe("https://app.example/billing?payment=success");
-    expect(completions()).toEqual([{ name: "complete_payment_order", args: { p_txnid: "ech1", p_amount: 2500, p_gateway_ref: "E9" } }]);
+    expect(completions()).toEqual([{ name: "complete_payment_order", args: { p_txnid: "tx1", p_amount: 2500, p_gateway_ref: "E9" } }]);
   });
 
   it("the same result arriving again (browser and server notice) is safe", async () => {
@@ -216,7 +216,7 @@ describe("the payment result from Easebuzz", () => {
     const forged = { ...signed(), amount: "1.00" };
     expect((await send("/billing/easebuzz/webhook", forged)).statusCode).toBe(400);
     expect((await send("/billing/easebuzz/webhook", { ...signed(), hash: "0".repeat(128) })).statusCode).toBe(400);
-    expect((await send("/billing/easebuzz/webhook", { status: "success", txnid: "ech1", amount: "2500.0" })).statusCode).toBe(400);
+    expect((await send("/billing/easebuzz/webhook", { status: "success", txnid: "tx1", amount: "2500.0" })).statusCode).toBe(400);
     expect(completions()).toHaveLength(0);
   });
 
