@@ -1,0 +1,60 @@
+# Render Blueprint for the API and the worker. Both need the same secrets: see .env.example for what each one is.
+# The web app deploys to Vercel (set the NEXT_PUBLIC_* variables there). Replace the service names and region as you like.
+services:
+  - type: web
+    name: app-api
+    runtime: node
+    plan: free
+    region: oregon
+    # --prod=false: NODE_ENV=production makes pnpm skip devDependencies, but esbuild and typescript are needed to build.
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @app/core build && pnpm --filter @app/db build && pnpm --filter @app/providers build && pnpm --filter @app/api build
+    startCommand: pnpm --filter @app/api start
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: NODE_ENV, value: production }
+      - { key: LOG_LEVEL, value: info }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_ANON_KEY, sync: false }
+      - { key: SUPABASE_SERVICE_ROLE_KEY, sync: false }
+      - { key: CREDENTIAL_VAULT_MASTER_KEY, sync: false } # base64, 32 bytes: openssl rand -base64 32
+      - { key: REDIS_URL, sync: false } # ioredis/TCP connection string (not an HTTP/REST URL)
+      - { key: CORS_ORIGINS, sync: false } # comma-separated list of allowed web origins, e.g. your Vercel domain
+      - { key: API_PUBLIC_URL, sync: false } # this service's own public address (payment callbacks use it)
+      - { key: WEB_PUBLIC_URL, sync: false } # the web app's public address
+      - { key: APP_NAME, sync: false } # shown in emails and receipts
+      - { key: APP_TAGLINE, sync: false } # optional
+      - { key: PLATFORM_RESEND_API_KEY, sync: false } # your own Resend account: invites, welcome and alert emails
+      - { key: PLATFORM_EMAIL_FROM, sync: false } # e.g. "Your App <hello@yourdomain.com>" (domain verified in Resend)
+      - { key: VAPID_PUBLIC_KEY, sync: false } # phone alerts: npx web-push generate-vapid-keys (same on the worker)
+      - { key: VAPID_PRIVATE_KEY, sync: false }
+      - { key: VAPID_SUBJECT, sync: false } # optional: https:// or mailto: address
+      - { key: SENTRY_DSN, sync: false } # optional: error reporting is a no-op until set
+
+  - type: web
+    name: app-worker
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @app/core build && pnpm --filter @app/db build && pnpm --filter @app/providers build && pnpm --filter @app/worker build
+    startCommand: pnpm --filter @app/worker start
+    # "/" says the process is up; "/tick" says the scheduler is actually working (503 after 15 minutes of silence).
+    # Point an uptime monitor at "/" (keeps a free instance awake) and another at "/tick" (alerts you when work stops).
+    healthCheckPath: /
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: NODE_ENV, value: production }
+      - { key: LOG_LEVEL, value: info }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_ANON_KEY, sync: false }
+      - { key: SUPABASE_SERVICE_ROLE_KEY, sync: false }
+      - { key: CREDENTIAL_VAULT_MASTER_KEY, sync: false }
+      - { key: REDIS_URL, sync: false }
+      - { key: WEB_PUBLIC_URL, sync: false }
+      - { key: APP_NAME, sync: false }
+      - { key: PLATFORM_RESEND_API_KEY, sync: false }
+      - { key: PLATFORM_EMAIL_FROM, sync: false }
+      - { key: VAPID_PUBLIC_KEY, sync: false }
+      - { key: VAPID_PRIVATE_KEY, sync: false }
+      - { key: VAPID_SUBJECT, sync: false }
+      - { key: SENTRY_DSN, sync: false }

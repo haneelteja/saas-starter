@@ -1,0 +1,1293 @@
+@import "tailwindcss";
+
+/* dark: utilities follow the chosen theme (data-theme), set before first paint. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Fonts are loaded via next/font in layout.tsx (self-hosted, no CDN request)
+   as --font-body (IBM Plex Sans), --font-heading (Bricolage Grotesque) and
+   --font-code (IBM Plex Mono). See DESIGN.md. */
+
+/* ---------- Design tokens — single source of truth for both the shadcn/ui
+   primitives (Button, Card, Select, Dialog, Input…) and the hand-written
+   legacy primitives below (.btn, .panel, .pill, table, .field…). Every
+   @theme color aliases a --bg/--ink/--email/… variable instead of hard-coding
+   a hex, so the whole app — old pages and new alike — repaints together from
+   one edit, and the @media (prefers-color-scheme: dark) block two sections
+   down is enough to keep every component in sync in dark mode too. */
+@theme inline {
+  --font-sans: var(--font-body-ext), var(--font-body), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-heading), var(--font-body-ext), var(--font-body), system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* background = control/surface fill (inputs, active segments); canvas =
+     the page behind cards. */
+  --color-background: var(--panel);
+  --color-canvas: var(--bg);
+  --color-subtle: var(--subtle);
+  --color-foreground: var(--ink);
+  --color-card: var(--panel);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--brand);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--subtle);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--subtle);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--hover);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--bad);
+  --color-destructive-foreground: #ffffff;
+  --color-success: var(--ok);
+  --color-success-foreground: #ffffff;
+  /* Darker text-on-soft-background pairs, for badges/pills only — the plain
+     --color-primary/-destructive/-success above stay the true accent color
+     (used for buttons/borders/rings, where white-on-solid is the pairing,
+     not text-on-soft-tint), so this doesn't touch anything else. */
+  --color-primary-ink: var(--brand-ink);
+  --color-success-ink: var(--wa-ink);
+  --color-destructive-ink: var(--bad-ink);
+  --color-border: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-input: var(--line-strong);
+  --color-ring: var(--brand);
+  --radius-lg: var(--r-m);
+  --radius-md: 10px;
+  --radius-sm: 8px;
+}
+
+/* Slate neutrals + a single cyan accent — a clean, documentation-style
+   system: generous whitespace, subtle borders, strong hierarchy, no heavy
+   shadows or gradients. --bg is the page canvas (a hair off-white so raised
+   --panel surfaces read as a true, separate layer); --line is tuned to show
+   up against both. */
+:root {
+  /* Layers, back to front: canvas (--bg) < subtle (section fills, table
+     heads, tab tracks) < panel (cards, inputs). Each step is visibly
+     different so cards, sections and fields separate. */
+  --bg: #e8edf4;
+  --subtle: #f1f4f9;
+  --hover: #e5eaf2;
+  --panel: #ffffff;
+  --ink: #0f172a;
+  --ink2: #475569;
+  /* Hint/secondary text: #64748b is 4.8:1 on white (AA); the old #94a3b8
+     was 2.6:1. */
+  --muted: #556377;
+  --line: #dde3ec;
+  --line-strong: #c5cedb;
+  /* Brand (from the logo's violet): primary actions, active tabs and nav,
+     focus rings. White on it is 5.9:1. Cyan stays the email channel colour. */
+  --brand: #5b4fd6;
+  --brand-hover: #4a3fc0;
+  --brand-soft: #ece9fd;
+  --brand-ink: #4338b0;
+  --email: #06b6d4;
+  --email-soft: #cffafe;
+  --wa: #10b981;
+  --wa-soft: #d1fae5;
+  --warn: #f59e0b;
+  --warn-soft: #fef3c7;
+  --bad: #ef4444;
+  --bad-soft: #fee2e2;
+  --ok: #10b981;
+  /* Darker variants of the four tokens above, used ONLY as text color paired
+     with that same token's own *-soft background (badges, pills, insight
+     icons) — the plain tokens at ~2.2-3.1:1 on their own soft tint fail
+     WCAG AA (4.5:1), confirmed by computing real contrast ratios against
+     these exact hex pairs. Each -ink value is picked to clear 4.5:1 against
+     its *-soft background with headroom (4.8-6.4:1), not just barely pass. */
+  --email-ink: #0e7490;
+  --wa-ink: #047857;
+  --warn-ink: #92400e;
+  --bad-ink: #b91c1c;
+  --side: #0f172a;
+  --hero: #0f172a;
+  --hero-ink: #ffffff;
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 20px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 8px 24px -8px rgba(15, 23, 42, 0.12);
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Follows the OS preference automatically — there's no in-app toggle, so this
+   is the only path a user ever reaches dark mode through. Redefining just
+   these legacy vars is sufficient: every shadcn token above aliases one of
+   them, so Button/Card/Select/Dialog/Input repaint for free too. Same slate
+   family inverted, same accent hues brightened a step for contrast on a dark
+   canvas — never a different palette by mistake. */
+/* Theme: the app sets data-theme on <html> ("light" / "dark") from the
+   user's choice (System follows the OS); without it, the OS preference
+   applies. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1120;
+    --subtle: #162032;
+    --hover: #24324a;
+    --panel: #1a2436;
+    --ink: #f1f5f9;
+    --ink2: #cbd5e1;
+    --muted: #9aa8bc;
+    --line: #2c3a52;
+    --line-strong: #3d4d68;
+    --brand: #6c5fe6; /* white text 4.75:1 */
+    --brand-hover: #5d50d6;
+    --brand-soft: #2a2552;
+    --brand-ink: #b3a9ff;
+    --email: #22d3ee;
+    --email-soft: #113a40;
+    --wa: #34d399;
+    --wa-soft: #0f3b2c;
+    --warn: #fbbf24;
+    --warn-soft: #3a2c10;
+    --bad: #f87171;
+    --bad-soft: #3a1414;
+    --ok: #34d399;
+    /* Dark mode's own token/soft pairs already clear 4.5:1 (computed:
+       email 6.8:1, wa 6.5:1) — the darkening these exist for is a
+       light-mode-only problem, so here each -ink is just its plain token. */
+    --email-ink: var(--email);
+    --wa-ink: var(--wa);
+    --warn-ink: var(--warn);
+    --bad-ink: var(--bad);
+    --side: #020617;
+    --hero: #020617;
+    --hero-ink: #ffffff;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 8px 24px -8px rgba(0, 0, 0, 0.55);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1120;
+  --subtle: #162032;
+  --hover: #24324a;
+  --panel: #1a2436;
+  --ink: #f1f5f9;
+  --ink2: #cbd5e1;
+  --muted: #9aa8bc;
+  --line: #2c3a52;
+  --line-strong: #3d4d68;
+  --brand: #6c5fe6; /* white text 4.75:1 */
+  --brand-hover: #5d50d6;
+  --brand-soft: #2a2552;
+  --brand-ink: #b3a9ff;
+  --email: #22d3ee;
+  --email-soft: #113a40;
+  --wa: #34d399;
+  --wa-soft: #0f3b2c;
+  --warn: #fbbf24;
+  --warn-soft: #3a2c10;
+  --bad: #f87171;
+  --bad-soft: #3a1414;
+  --ok: #34d399;
+  /* Dark mode's own token/soft pairs already clear 4.5:1 (computed:
+     email 6.8:1, wa 6.5:1) — the darkening these exist for is a
+     light-mode-only problem, so here each -ink is just its plain token. */
+  --email-ink: var(--email);
+  --wa-ink: var(--wa);
+  --warn-ink: var(--warn);
+  --bad-ink: var(--bad);
+  --side: #020617;
+  --hero: #020617;
+  --hero-ink: #ffffff;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 8px 24px -8px rgba(0, 0, 0, 0.55);
+}
+
+/* Tailwind wraps its own CSS in @layer theme/base/components/utilities, and
+   unlayered rules always beat layered ones regardless of specificity. Putting
+   all of this legacy hand-written CSS into Tailwind's own "base" layer (lower
+   priority than "utilities") lets any new Tailwind-classed component correctly
+   override it, while pages not yet migrated keep looking exactly as before
+   wherever nothing new competes for the same element. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: inherit;
+  }
+  html {
+    height: 100%;
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+  }
+  body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    margin: 0;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  /* No single word stranded on a paragraph's last line. */
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+  /* Numbers that line up: counts, times, money. */
+  table,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+  }
+  h2 {
+    font-size: 18px;
+    font-weight: 650;
+  }
+  h3 {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  img {
+    max-width: 100%;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--brand);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 0.8;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  main {
+    padding: 28px clamp(16px, 3vw, 40px) 60px;
+    min-width: 0;
+  }
+
+  /* ---------- page header ---------- */
+  .top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .top p,
+  .page-sub {
+    margin: 6px 0 0;
+    color: var(--ink2);
+    font-size: 14px;
+    max-width: 72ch;
+  }
+  /* Same look as .top for pages built with Tailwind layout. */
+  .page-head {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  /* Section titles inside a page (h2 directly in page flow). */
+  main h2 {
+    color: var(--ink);
+  }
+
+  /* ---------- buttons ---------- */
+  /* Primary = .btn.primary (solid brand). Secondary = .btn (white, strong
+     border). Tertiary = .btn.ghost (text only). Destructive = .btn.danger
+     (red outline, solid red on hover). */
+  .btn {
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 8px 16px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  }
+  .btn:hover {
+    border-color: var(--muted);
+    background: var(--subtle);
+  }
+  .btn.ghost {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--brand-ink);
+  }
+  .btn.ghost:hover {
+    background: var(--brand-soft);
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn.primary {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+    box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--brand) 60%, transparent);
+  }
+  .btn.primary:hover {
+    background: var(--brand-hover);
+    border-color: var(--brand-hover);
+  }
+  .btn.email {
+    background: var(--email);
+    border-color: var(--email);
+    color: #fff;
+  }
+  .btn.wa {
+    background: var(--wa);
+    border-color: var(--wa);
+    color: #fff;
+  }
+  .btn.danger {
+    background: var(--panel);
+    border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+    color: var(--bad-ink);
+  }
+  .btn.danger:hover {
+    background: var(--bad);
+    border-color: var(--bad);
+    color: #fff;
+  }
+  .btn.small {
+    padding: 5px 11px;
+    font-size: 13px;
+    border-radius: 7px;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  /* A checkbox/radio with its text: keep them side by side, text wraps. */
+  label.row:has(> input[type="checkbox"], > input[type="radio"]) {
+    flex-wrap: nowrap;
+  }
+  label.row:has(> input[type="checkbox"], > input[type="radio"]) > :not(input) {
+    flex: 1;
+    min-width: 0;
+  }
+  .field label.row {
+    font-weight: 400;
+    color: var(--ink2);
+  }
+
+  /* ---------- panel / card ---------- */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r-m);
+    padding: 20px;
+    /* The border defines the edge; the shadow only lifts it a hair. */
+    box-shadow: var(--shadow-sm);
+  }
+  /* A section's title row inside a panel: title left, actions right, rule below. */
+  .panel > h2:first-child,
+  .panel > .row:first-child > h2 {
+    font-size: 16px;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: -20px -20px 16px;
+    padding: 12px 20px;
+    background: var(--subtle);
+    border-bottom: 1px solid var(--line);
+    border-radius: var(--r-m) var(--r-m) 0 0;
+  }
+  .section-head h2,
+  .section-head h3 {
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  /* Project settings: a denser variant of the same cards and fields. */
+  .compact-settings .panel { padding: 14px; }
+  .compact-settings .section-head { margin: -14px -14px 10px; padding: 8px 14px; }
+  .compact-settings .field { gap: 3px; margin-bottom: 8px; }
+  .compact-settings .field input:not([type="checkbox"]):not([type="radio"]),
+  .compact-settings .field select,
+  .compact-settings .field textarea { padding: 6px 9px; }
+  .compact-settings .hint { font-size: 12px; }
+
+  .grid {
+    display: grid;
+    gap: 16px;
+  }
+  .g2 {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+  .g3 {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .hint {
+    color: var(--muted);
+  }
+  .small {
+    font-size: 13px;
+  }
+
+  /* ---------- forms ---------- */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .field input:not([type="checkbox"]):not([type="radio"]),
+  .field select,
+  .field textarea,
+  input.inp,
+  select.inp {
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-s);
+    padding: 9px 11px;
+    width: 100%;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .field input:not([type="checkbox"]):not([type="radio"]):focus,
+  .field select:focus,
+  .field textarea:focus,
+  input.inp:focus,
+  select.inp:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-soft);
+  }
+  .field input:disabled,
+  .field select:disabled,
+  .field textarea:disabled {
+    background: var(--subtle);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+  .field textarea {
+    min-height: 90px;
+    resize: vertical;
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ---------- modal ---------- */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(13, 10, 26, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r-m);
+    padding: 24px;
+    max-width: 640px;
+    width: 100%;
+    max-height: 85vh;
+    overflow: auto;
+    box-shadow: var(--shadow-lg);
+  }
+  .map-row {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  /* ---------- tables ---------- */
+  .tbl-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-m);
+    background: var(--panel);
+    box-shadow: var(--shadow-sm);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+  }
+  th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--ink2);
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--subtle);
+    border-bottom: 1px solid var(--line-strong);
+    position: sticky;
+    top: 0;
+  }
+  th,
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody tr {
+    cursor: pointer;
+    transition: background-color 0.1s ease;
+  }
+  tbody tr:hover td {
+    background: var(--brand-soft);
+  }
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* ---------- pills / badges ---------- */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--subtle);
+    color: var(--ink2);
+    border: 1px solid var(--line);
+  }
+  .pill.e {
+    background: var(--email-soft);
+    color: var(--email-ink);
+    border-color: transparent;
+  }
+  .pill.w {
+    background: var(--wa-soft);
+    color: var(--wa-ink);
+    border-color: transparent;
+  }
+  .pill.warn {
+    background: var(--warn-soft);
+    color: var(--warn-ink);
+    border-color: transparent;
+  }
+  .pill.bad {
+    background: var(--bad-soft);
+    color: var(--bad-ink);
+    border-color: transparent;
+  }
+  .pill.ok {
+    background: var(--wa-soft);
+    color: var(--wa-ink);
+    border-color: transparent;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    display: inline-block;
+  }
+
+  /* ---------- empty states ---------- */
+  .empty {
+    text-align: center;
+    padding: 56px 20px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r-l);
+    background: var(--panel);
+  }
+  /* Inside a panel or card, no second frame. */
+  .panel .empty,
+  [data-slot="card"] .empty {
+    border: 0;
+    background: transparent;
+    padding: 32px 12px;
+  }
+  .empty p {
+    color: var(--ink2);
+    max-width: 46ch;
+    margin: 8px auto 18px;
+  }
+
+  /* ---------- dashboard ---------- */
+  .dash {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(12, 1fr);
+  }
+  .dash > * {
+    min-width: 0;
+  }
+  .c12 {
+    grid-column: span 12;
+  }
+  .c8 {
+    grid-column: span 8;
+  }
+  .c7 {
+    grid-column: span 7;
+  }
+  .c6 {
+    grid-column: span 6;
+  }
+  .c5 {
+    grid-column: span 5;
+  }
+  .c4 {
+    grid-column: span 4;
+  }
+  @media (max-width: 1100px) {
+    .c8,
+    .c7,
+    .c6,
+    .c5,
+    .c4 {
+      grid-column: span 12;
+    }
+  }
+  .card-h {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card-h p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Flat fill, no gradient/glow — the one deliberately bold panel in the
+     app, everything else stays quiet (neutral surfaces, a sparing accent). */
+  .hero {
+    background: var(--hero);
+    color: var(--hero-ink);
+    border-radius: var(--r-l);
+    padding: 30px clamp(20px, 3vw, 36px);
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) 1fr;
+    gap: clamp(18px, 3vw, 40px);
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .hero h1,
+  .hero .hero-title {
+    font-size: clamp(26px, 3.2vw, 37px);
+    line-height: 1.12;
+    color: #fff;
+  }
+  .hero .sub {
+    color: rgba(255, 255, 255, 0.68);
+    margin: 9px 0 20px;
+    max-width: 52ch;
+  }
+  .hero .btn {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+  }
+  .hero .btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .hero .btn.primary {
+    background: #fff;
+    color: var(--hero);
+    border-color: #fff;
+  }
+  .hero .btn.primary:hover {
+    background: var(--email-soft);
+  }
+  .ring-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .rl .v {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+  }
+  .rl .k {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.68);
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rl .k i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .rl .p {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+  }
+  @media (max-width: 760px) {
+    .hero {
+      grid-template-columns: 1fr;
+    }
+    .hero svg {
+      max-width: 260px;
+      margin: 0 auto;
+    }
+  }
+
+  .chan {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    align-items: end;
+  }
+  .chan .col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .chan .barbox {
+    height: 120px;
+    display: flex;
+    align-items: flex-end;
+    background: var(--bg);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .chan .bar {
+    width: 100%;
+    border-radius: 10px 10px 0 0;
+    min-height: 3px;
+    transition: height 0.4s ease;
+  }
+  .chan .num {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 1;
+  }
+  .chan .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chan .drop {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .chrow {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 16px;
+    align-items: end;
+    padding: 12px 0;
+  }
+  .chrow + .chrow {
+    border-top: 1px solid var(--line);
+  }
+  .chname b {
+    font-family: var(--font-display);
+    font-size: 18px;
+    display: block;
+  }
+  .chname span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .rate {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .rate b {
+    font-family: var(--font-display);
+    font-size: 22px;
+  }
+  .insights {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .insights li {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 10px;
+    align-items: start;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .insights .ic {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .ic.g {
+    background: var(--wa-soft);
+    color: var(--wa-ink);
+  }
+  .ic.e {
+    background: var(--email-soft);
+    color: var(--email-ink);
+  }
+  .ic.w {
+    background: var(--warn-soft);
+    color: var(--warn-ink);
+  }
+  .ic.b {
+    background: var(--bad-soft);
+    color: var(--bad-ink);
+  }
+  .ai-box {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: var(--r-s);
+    background: var(--email-soft);
+    color: var(--ink);
+    font-size: 14px;
+    white-space: pre-wrap;
+    line-height: 1.6;
+  }
+  .health .hb {
+    margin-bottom: 16px;
+  }
+  .health .hb .t {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 7px;
+  }
+  .meter {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bad-soft);
+    overflow: hidden;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    background: var(--wa);
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .week {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    align-items: end;
+  }
+  .week .d {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .week .stack {
+    width: 100%;
+    max-width: 34px;
+    height: 90px;
+    display: flex;
+    flex-direction: column-reverse;
+    border-radius: 8px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .week .stack i {
+    display: block;
+    width: 100%;
+  }
+  .week .n {
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 12px;
+  }
+  @media (max-width: 760px) {
+    .chrow {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .chname {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .chname .rate {
+      flex-direction: row;
+      align-items: baseline;
+      margin: 0;
+    }
+    .chan .barbox {
+      height: 80px;
+    }
+  }
+  .legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend i {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    padding: 4px 0;
+  }
+  .kpi .v {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .kpi .k {
+    font-size: 13px;
+    color: var(--ink2);
+  }
+  .rings text {
+    font-family: var(--font-sans);
+  }
+  .bars .b {
+    display: grid;
+    grid-template-columns: 150px 1fr 80px;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+    margin: 7px 0;
+  }
+  .bars .bt {
+    height: 10px;
+    background: var(--bg);
+    border-radius: 5px;
+    overflow: hidden;
+    display: flex;
+  }
+  .bars .bt i {
+    display: block;
+    height: 100%;
+  }
+  .heat td,
+  .heat th {
+    white-space: nowrap;
+    padding: 9px 8px;
+  }
+  .heat td:first-child {
+    white-space: normal;
+    min-width: 140px;
+  }
+  .heat .cell {
+    display: inline-block;
+    min-width: 54px;
+    text-align: right;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .heat tbody tr {
+    cursor: default;
+  }
+  @media (max-width: 760px) {
+    .bars .b {
+      grid-template-columns: 110px 1fr 60px;
+    }
+    .heat td:first-child {
+      min-width: 110px;
+    }
+  }
+
+  /* ---------- legal pages (privacy, terms) ---------- */
+  .legal {
+    color: var(--ink2);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .legal > * + * {
+    margin-top: 14px;
+  }
+  .legal h2 {
+    margin-top: 32px;
+    font-size: 18px;
+    color: var(--ink);
+  }
+  .legal ul {
+    padding-left: 20px;
+    list-style: disc;
+  }
+  .legal li + li {
+    margin-top: 8px;
+  }
+  .legal b {
+    color: var(--ink);
+  }
+  .legal a {
+    color: var(--brand-ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* ---------- auth ---------- */
+  .auth-screen {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--bg);
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r-l);
+    padding: 34px;
+    box-shadow: var(--shadow-lg);
+  }
+  .auth-card h1 {
+    font-size: 23px;
+    margin-bottom: 6px;
+  }
+  .auth-card p.sub {
+    color: var(--ink2);
+    margin: 0 0 22px;
+  }
+} /* end @layer base */
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 16px 0;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* ---------- Leads & status table: compact density ----------
+   The Leads table has 12 potential columns (even after the responsive
+   hide-by-breakpoint rules on the shared Table/TableHead/TableCell), so
+   trimming cell padding/font-size here lets more of them fit on screen
+   before the overflow scrollbar kicks in. Deliberately placed outside
+   @layer base (unlike nearly everything else in this file): Tailwind's own
+   utility classes (px-4, py-3, h-10, text-sm, …) already applied inline on
+   TableHead/TableCell live in its "utilities" layer, which always wins over
+   anything in "base" regardless of selector specificity — only unlayered
+   CSS like this reliably overrides them. */
+.leads-table th {
+  height: 44px;
+  padding: 10px 10px;
+  font-size: 12px;
+}
+.leads-table td {
+  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.leads-table.comfortable td {
+  padding: 11px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* The leads table scrolls inside the screen, in both directions, instead of growing past it: its horizontal
+   scrollbar stays at the bottom of the visible area (not below ten rows, out of sight), the header stays put
+   while the rows scroll, and the Actions column stays at the right edge however far the table is scrolled. */
+.leads-scroll {
+  max-height: calc(100dvh - 200px);
+  overscroll-behavior: contain;
+}
+.leads-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--subtle);
+}
+.leads-table th:last-child,
+.leads-table td:last-child {
+  position: sticky;
+  right: 0;
+  background-color: var(--panel);
+  box-shadow: -8px 0 8px -8px rgb(15 23 42 / 0.18);
+}
+.leads-table thead th:last-child {
+  z-index: 4;
+  background-color: var(--subtle);
+}
+.leads-table tbody tr:hover td:last-child {
+  background-color: var(--hover);
+}
+
+/* Any long table: a box sized to the screen with its own scrollbars always in view, and a header that stays put. */
+.table-scroll {
+  max-height: calc(100dvh - 220px);
+  overscroll-behavior: contain;
+}
+.table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--subtle);
+}
+
+/* Laptop widths: tighter cells and a narrower Business column, so most of the table is in view without scrolling. */
+@media (max-width: 1600px) {
+  .leads-table th {
+    height: 38px;
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+  .leads-table td {
+    padding: 4px 6px;
+    font-size: 12.5px;
+  }
+  .leads-table th.w-\[220px\],
+  .leads-table td.w-\[220px\] {
+    width: 180px;
+    max-width: 180px;
+  }
+}
+
+/* Lead drawer / sheets slide in from the right. */
+@keyframes sheet-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Touch screens: comfortable tap targets (WCAG 2.5.5 / Apple HIG 44px). */
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+  }
+  .btn.small {
+    min-height: 36px;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    min-height: 44px;
+  }
+}
+
+/* Toasts: bottom-right on desktop; top on phones so they never cover the
+   bottom tab bar or a pinned save bar. */
+.toaster {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  width: 360px;
+}
+@media (max-width: 1023px) {
+  .toaster {
+    bottom: auto;
+    top: calc(76px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+/* Respect the system's reduced-motion setting everywhere: no animation or smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
