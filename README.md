@@ -28,6 +28,8 @@ Everything specific to your product: your tables, your API routes, your pages. [
 
 ## Start here
 
+**Working on a project built from this? Read [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) first**: a checklist from setup to launch. (Coding agents: see [CLAUDE.md](CLAUDE.md).)
+
 1. [docs/SETUP.md](docs/SETUP.md): create the Supabase project, apply the schema, set the environment, make yourself a platform admin, deploy.
 2. [docs/EXTENDING.md](docs/EXTENDING.md): add a feature (a table, an API route, a page, a background task, an alert, a per-customer switch).
 3. [docs/ERROR_HANDLING.md](docs/ERROR_HANDLING.md) and [docs/PWA_AND_PUSH.md](docs/PWA_AND_PUSH.md): how errors and phone alerts work.
